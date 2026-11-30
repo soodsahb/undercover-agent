@@ -1,4 +1,4 @@
-import type { DecisionKind, Status } from "./api";
+import type { DecisionKind, Status, TodoStatus } from "./api";
 
 const dollars = new Intl.NumberFormat("en-US", {
   style: "currency",
@@ -40,6 +40,14 @@ export const statusLabels: Record<Status, string> = {
   in_progress: "In progress",
   waiting_for_sign_off: "Waiting for sign-off",
   decided: "Decided",
+  left_for_handler: "Left for handler",
+};
+
+export const todoLabels: Record<TodoStatus, string> = {
+  todo: "To do",
+  in_progress: "In progress",
+  done: "Done",
+  left_for_handler: "Left for handler",
 };
 
 export const decisionLabels: Record<DecisionKind, string> = {

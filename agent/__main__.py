@@ -1,18 +1,27 @@
-"""Work the queue with the UnderCover Agent: uv run -m agent [CLM-1001]"""
+"""Run the UnderCover Agent: uv run -m agent [--cap 5] [CLM-1001]"""
 
+import argparse
+import io
 import sys
 import uuid
 
-from agent.main import run, work_queue
+from agent.main import run
+from agent.queue_agent import work_queue
 
 
 def main(args: list[str]) -> None:
-    """Work the claim named on the command line, or every waiting claim."""
-    if args:
-        print(run(args[0], str(uuid.uuid4())))
+    """Work the claim named on the command line, or the waiting claims in a run."""
+    parser = argparse.ArgumentParser(prog="uv run -m agent")
+    parser.add_argument("claim_id", nargs="?", help="work only this claim")
+    parser.add_argument("--cap", type=int, help="work at most this many claims")
+    options = parser.parse_args(args)
+    if options.claim_id:
+        print(run(options.claim_id, str(uuid.uuid4())))
     else:
-        work_queue()
+        work_queue(options.cap)
 
 
 if __name__ == "__main__":
+    if isinstance(sys.stdout, io.TextIOWrapper):
+        sys.stdout.reconfigure(encoding="utf-8")
     main(sys.argv[1:])

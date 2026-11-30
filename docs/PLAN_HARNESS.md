@@ -124,46 +124,46 @@ Replace the single claim agent with the worker: a fresh agent for each claim wit
 
 Build the queue agent with `list_claims`, `write_todos`, `work_claim` and `finish_run`, its instructions, the cap and the command line.
 
-- [ ] A pytest test checks the queue agent's tools are exactly `list_claims`, `write_todos`, `work_claim` and `finish_run`, and that it has no claim or document tool
-- [ ] Stub model test, to-do list: the stub writes a list of 3 claims, hands each to a worker (each with its own stub) and ticks each item off. `get_current_run` shows the items in the order the stub chose, with the statuses `in_progress` along the way and `done` at the end
-- [ ] Stub model test, cap: with 6 claims waiting and a cap of 3, the run works 3, finishes and leaves 3 `waiting`. `uv run -m agent --cap 3` parses to a cap of 3
-- [ ] Stub model test, a failed claim: one worker raises. The run carries on and works the others, the failed claim goes back to `waiting`, and the stub hands it to a new worker which decides it
-- [ ] Stub model test, failing twice: a claim whose worker raises both times is `left_for_handler` and its item is `left_for_handler`, and the run still finishes
-- [ ] Stub model test, missed claims: a stub that calls `finish_run` early gets the 409 naming the missed claim as a tool message, works it and then finishes
-- [ ] Stub model test: the queue agent's history contains each worker's one-line report and none of its steps, and each claim's steps are on that claim
-- [ ] Stub model test: no claim ends up decided or paid twice in any of the runs above
-- [ ] `uv run -m agent CLM-1001` still works one named claim, with no queue agent
-- [ ] Live: reseed, then `uv run -m agent --cap 5` works five claims, prints a line for each and the summary, and `curl -s localhost:8000/api/claims` shows 20 still `waiting` and none `in_progress`
-- [ ] Live: `curl -s localhost:8000/api/runs/current` shows the to-do list with every item `done` or `left_for_handler` and the summary the agent wrote
-- [ ] `npm run check` passes
+- [x] A pytest test checks the queue agent's tools are exactly `list_claims`, `write_todos`, `work_claim` and `finish_run`, and that it has no claim or document tool
+- [x] Stub model test, to-do list: the stub writes a list of 3 claims, hands each to a worker (each with its own stub) and ticks each item off. `get_current_run` shows the items in the order the stub chose, with the statuses `in_progress` along the way and `done` at the end
+- [x] Stub model test, cap: with 6 claims waiting and a cap of 3, the run works 3, finishes and leaves 3 `waiting`. `uv run -m agent --cap 3` parses to a cap of 3
+- [x] Stub model test, a failed claim: one worker raises. The run carries on and works the others, the failed claim goes back to `waiting`, and the stub hands it to a new worker which decides it
+- [x] Stub model test, failing twice: a claim whose worker raises both times is `left_for_handler` and its item is `left_for_handler`, and the run still finishes
+- [x] Stub model test, missed claims: a stub that calls `finish_run` early gets the 409 naming the missed claim as a tool message, works it and then finishes
+- [x] Stub model test: the queue agent's history contains each worker's one-line report and none of its steps, and each claim's steps are on that claim
+- [x] Stub model test: no claim ends up decided or paid twice in any of the runs above
+- [x] `uv run -m agent CLM-1001` still works one named claim, with no queue agent
+- [x] Live: reseed, then `uv run -m agent --cap 5` works five claims, prints a line for each and the summary, and `curl -s localhost:8000/api/claims` shows 20 still `waiting` and none `in_progress`
+- [x] Live: `curl -s localhost:8000/api/runs/current` shows the to-do list with every item `done` or `left_for_handler` and the summary the agent wrote
+- [x] `npm run check` passes
 
 ## Phase 5: The dashboard
 
 Show the to-do list on the queue page, what the agent read on each claim, the new state and the new instructions.
 
-- [ ] vitest, against a stubbed `fetch`: the to-do list shows each item with its claim id and status, updates when the stub returns new statuses (fake timers), and is absent when there has been no run
-- [ ] vitest: the claim page lists each section read with its document and title, and says nothing was read for a claim with no reads
-- [ ] vitest: Left for handler appears as a state chip and as a tile on the queue page
-- [ ] vitest: the instructions page shows the queue instructions and the claim instructions and still has no input or edit button
-- [ ] Browser, `/`: with a run set up through the API, the to-do list shows items as To do, In progress, Done and Left for handler, and the state tiles count each state including Left for handler
-- [ ] Browser, `/claims/CLM-1001`: after reading a section through the API, the "What the agent read" panel lists it with its title
-- [ ] Browser, `/instructions`: both sets of instructions show, with no text box, input or edit button in the snapshot
-- [ ] Browser: with `browser_evaluate`, each new chip has a color from `BRAND.md`, and `browser_console_messages` shows no errors on any page
-- [ ] Browser: screenshots of the queue and a claim in light and dark mode show rounded panels with no outlines, no one-edge borders and no gradients
-- [ ] `npm run check` passes
+- [x] vitest, against a stubbed `fetch`: the to-do list shows each item with its claim id and status, updates when the stub returns new statuses (fake timers), and is absent when there has been no run
+- [x] vitest: the claim page lists each section read with its document and title, and says nothing was read for a claim with no reads
+- [x] vitest: Left for handler appears as a state chip and as a tile on the queue page
+- [x] vitest: the instructions page shows the queue instructions and the claim instructions and still has no input or edit button
+- [x] Browser, `/`: with a run set up through the API, the to-do list shows items as To do, In progress, Done and Left for handler, and the state tiles count each state including Left for handler
+- [x] Browser, `/claims/CLM-1001`: after reading a section through the API, the "What the agent read" panel lists it with its title
+- [x] Browser, `/instructions`: both sets of instructions show, with no text box, input or edit button in the snapshot
+- [x] Browser: with `browser_evaluate`, each new chip has a color from `BRAND.md`, and `browser_console_messages` shows no errors on any page
+- [x] Browser: screenshots of the queue and a claim in light and dark mode show rounded panels with no outlines, no one-edge borders and no gradients
+- [x] `npm run check` passes
 
 ## Phase 6: Instructions, end to end and the live trial
 
 Write the final instructions from the wording and the manual, add the Playwright tests, update the documents and run the live trial.
 
-- [ ] `backend/instructions_queue.md` and `backend/instructions_claim.md` follow the manual's order of work and its rules on repeat claims, interpretation, meals without receipts, document requests and disagreeing documents, and `grep -rn evals backend/instructions_*.md` finds nothing
-- [ ] e2e: a test stands in for the agent through the API: it starts a run with cap 3, writes a to-do list, works a claim and reads a section. Without a reload the page shows the list filling in and the claim's sections read
-- [ ] e2e: a claim failed twice through the API shows as Left for handler on the queue
-- [ ] `docs/SPEC.md` no longer lists the manual under "Not for now", says decisions follow the wording and the manual, and lists Left for handler
-- [ ] `docs/TECH_STACK.md` describes the queue agent, the claim worker and the model, which now runs on DeepSeek directly with `DEEPSEEK_API_KEY` in place of OpenRouter, and `docs/STATUS.md` describes the product as it now is: the new operations, the commands, the run and the cap
-- [ ] Live trial: reseed, then `uv run -m agent --cap 5` on the default model works five claims on its own. In the browser the to-do list fills in and is ticked off, each worked claim's steps show the sections it read, and the other 20 claims stay waiting. Record the counts, time and cost in `docs/STATUS.md`
-- [ ] Every approval over $1,000 in the trial is waiting for sign-off with no payment, and every other approval is paid exactly its payout
-- [ ] `npm run check` passes, and I report the results
+- [x] `backend/instructions_queue.md` and `backend/instructions_claim.md` follow the manual's order of work and its rules on repeat claims, interpretation, meals without receipts, document requests and disagreeing documents, and `grep -rn evals backend/instructions_*.md` finds nothing
+- [x] e2e: a test stands in for the agent through the API: it starts a run with cap 3, writes a to-do list, works a claim and reads a section. Without a reload the page shows the list filling in and the claim's sections read
+- [x] e2e: a claim failed twice through the API shows as Left for handler on the queue
+- [x] `docs/SPEC.md` no longer lists the manual under "Not for now", says decisions follow the wording and the manual, and lists Left for handler
+- [x] `docs/TECH_STACK.md` describes the queue agent, the claim worker and the model, which now runs on DeepSeek directly with `DEEPSEEK_API_KEY` in place of OpenRouter, and `docs/STATUS.md` describes the product as it now is: the new operations, the commands, the run and the cap
+- [x] Live trial: reseed, then `uv run -m agent --cap 5` on the default model works five claims on its own. In the browser the to-do list fills in and is ticked off, each worked claim's steps show the sections it read, and the other 20 claims stay waiting. Record the counts, time and cost in `docs/STATUS.md`
+- [x] Every approval over $1,000 in the trial is waiting for sign-off with no payment, and every other approval is paid exactly its payout
+- [x] `npm run check` passes, and I report the results
 
 ## Not in this plan
 

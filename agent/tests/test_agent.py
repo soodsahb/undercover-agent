@@ -1,3 +1,4 @@
+import uuid
 from typing import cast
 
 import pytest
@@ -25,7 +26,8 @@ class StubModel(GenericFakeChatModel):
 
 def call(name, text="", **args):
     return AIMessage(
-        content=text, tool_calls=[{"name": name, "args": args, "id": f"call-{name}"}]
+        content=text,
+        tool_calls=[{"name": name, "args": args, "id": f"call-{uuid.uuid4().hex}"}],
     )
 
 

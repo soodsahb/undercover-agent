@@ -1,7 +1,12 @@
 export type Status =
-  "waiting" | "in_progress" | "waiting_for_sign_off" | "decided";
+  | "waiting"
+  | "in_progress"
+  | "waiting_for_sign_off"
+  | "decided"
+  | "left_for_handler";
+export type TodoStatus = "todo" | "in_progress" | "done" | "left_for_handler";
 export type DecisionKind = "approve" | "decline" | "refer";
-export type StepKind = "tool_call" | "tool_result" | "message";
+export type StepKind = "tool_call" | "tool_result" | "message" | "failure";
 
 export interface ClaimSummary {
   claim_id: string;
@@ -41,6 +46,12 @@ export interface Payment {
   signed_off_by: string | null;
 }
 
+export interface SectionRead {
+  document: string;
+  number: number;
+  title: string;
+}
+
 export interface Claim {
   claim_id: string;
   policy_id: string;
@@ -57,8 +68,26 @@ export interface Claim {
   documents: ClaimDocument[];
   status: Status;
   thread_id: string | null;
+  attempts: number;
   decision: Decision | null;
   payment: Payment | null;
+  sections_read: SectionRead[];
+}
+
+export interface TodoItem {
+  claim_id: string;
+  text: string;
+  status: TodoStatus;
+}
+
+export interface Run {
+  run_id: number;
+  cap: number;
+  waiting_at_start: number;
+  started_at: string;
+  finished_at: string | null;
+  summary: string | null;
+  todos: TodoItem[];
 }
 
 export interface Policy {
@@ -150,6 +179,14 @@ export const api = {
     request<PreviousClaim[]>(
       `/api/customers/${encodeURIComponent(customerId)}/claims`,
     ),
+  getCurrentRun: async () => {
+    try {
+      return await request<Run>("/api/runs/current");
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 404) return null;
+      throw error;
+    }
+  },
   getInstructions: () => request<Instructions>("/api/instructions"),
   listHandlers: () => request<Handler[]>("/api/handlers"),
   signOff: (claimId: string, handlerId: string) =>

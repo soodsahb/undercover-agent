@@ -1,6 +1,7 @@
 import { Link } from "react-router";
 import { api, type Status } from "../api";
 import { DecisionChip, StatusChip } from "../components/Chips";
+import { TodoList } from "../components/TodoList";
 import { Message } from "../components/Message";
 import { date, label, money, statusLabels } from "../format";
 import { REFRESH_MS, useLoad } from "../useLoad";
@@ -10,6 +11,7 @@ const states: Status[] = [
   "in_progress",
   "waiting_for_sign_off",
   "decided",
+  "left_for_handler",
 ];
 
 export function QueuePage() {
@@ -34,6 +36,7 @@ export function QueuePage() {
           );
         })}
       </section>
+      <TodoList />
       <section className="panel table-scroll">
         <table className="table">
           <thead>
