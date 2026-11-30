@@ -106,9 +106,12 @@ it("shows other errors loading a claim", async () => {
 });
 
 it("shows the agent's instructions read only", async () => {
-  stubApi({ "GET /api/instructions": { text: "# UnderCover Agent" } });
+  stubApi({
+    "GET /api/instructions": { queue: "# Queue rules", claim: "# Claim rules" },
+  });
   renderAt("/instructions");
-  expect(await screen.findByText("# UnderCover Agent")).toBeDefined();
+  expect(await screen.findByText("# Queue rules")).toBeDefined();
+  expect(screen.getByText("# Claim rules")).toBeDefined();
   expect(screen.queryByRole("textbox")).toBeNull();
   expect(screen.queryByRole("button")).toBeNull();
 });

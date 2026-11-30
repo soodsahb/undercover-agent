@@ -108,17 +108,17 @@ Add the `runs` and `todos` tables, `start_run`, `write_todos`, `get_current_run`
 
 Replace the single claim agent with the worker: a fresh agent for each claim with the new document tools and the claim instructions. Make `run` the one entry point for a named claim and recover from its failures. Change the default model.
 
-- [ ] A pytest test checks the worker's tools are exactly `get_claim`, `get_policy`, `get_claim_history`, `list_sections`, `read_section`, `record_decision` and `pay_claim`, each named after a backend operation
-- [ ] Stub model test: the stub lists the manual's sections, reads two sections, then decides and pays. The claim is `decided` and paid, its steps are recorded in order and `get_claim` shows the two sections under `sections_read`
-- [ ] Stub model test: the worker's system prompt is the claim instructions, and it contains no policy wording text
-- [ ] Stub model test: two workers for two claims in one process share no messages
-- [ ] Stub model test: a stub that raises partway through a claim leaves it `waiting` with `attempts` 1 and a `failure` step. Running it again and failing again makes it `left_for_handler`
-- [ ] Stub model test: a failure after the decision, before payment, leaves the decision and does not decide again
-- [ ] A test checks the model is built for `https://api.deepseek.com` with `DEEPSEEK_API_KEY`, that the default is `deepseek-flash` with low reasoning effort, and that `MODEL_NAME` replaces it
-- [ ] `grep -rni openrouter agent backend` finds nothing
-- [ ] Live: after reseeding, `uv run -m agent CLM-1001` prints one line with the decision and payout, and `curl -s localhost:8000/api/claims/CLM-1001` shows a decision with a section and a reason of two or three sentences
-- [ ] Live: `curl -s localhost:8000/api/claims/CLM-1001` shows `sections_read` listing the sections the agent looked up, and the steps show `list_sections` and `read_section` calls and no whole document
-- [ ] `npm run check` passes
+- [x] A pytest test checks the worker's tools are exactly `get_claim`, `get_policy`, `get_claim_history`, `list_sections`, `read_section`, `record_decision` and `pay_claim`, each named after a backend operation
+- [x] Stub model test: the stub lists the manual's sections, reads two sections, then decides and pays. The claim is `decided` and paid, its steps are recorded in order and `get_claim` shows the two sections under `sections_read`
+- [x] Stub model test: the worker's system prompt is the claim instructions, and it contains no policy wording text
+- [x] Stub model test: two workers for two claims in one process share no messages
+- [x] Stub model test: a stub that raises partway through a claim leaves it `waiting` with `attempts` 1 and a `failure` step. Running it again and failing again makes it `left_for_handler`
+- [x] Stub model test: a failure after the decision, before payment, leaves the decision and does not decide again
+- [x] A test checks the model is built for `https://api.deepseek.com` with `DEEPSEEK_API_KEY`, that the default is `deepseek-flash` with low reasoning effort, and that `MODEL_NAME` replaces it
+- [x] `grep -rni openrouter agent backend` finds nothing
+- [x] Live: after reseeding, `uv run -m agent CLM-1001` prints one line with the decision and payout, and `curl -s localhost:8000/api/claims/CLM-1001` shows a decision with a section and a reason of two or three sentences
+- [x] Live: `curl -s localhost:8000/api/claims/CLM-1001` shows `sections_read` listing the sections the agent looked up, and the steps show `list_sections` and `read_section` calls and no whole document
+- [x] `npm run check` passes
 
 ## Phase 4: The queue agent
 

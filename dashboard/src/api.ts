@@ -88,6 +88,11 @@ export interface PreviousClaim {
   amount_paid: number;
 }
 
+export interface Instructions {
+  queue: string;
+  claim: string;
+}
+
 export interface Handler {
   handler_id: string;
   name: string;
@@ -145,7 +150,7 @@ export const api = {
     request<PreviousClaim[]>(
       `/api/customers/${encodeURIComponent(customerId)}/claims`,
     ),
-  getInstructions: () => request<{ text: string }>("/api/instructions"),
+  getInstructions: () => request<Instructions>("/api/instructions"),
   listHandlers: () => request<Handler[]>("/api/handlers"),
   signOff: (claimId: string, handlerId: string) =>
     post<Claim>(`${claimPath(claimId)}/sign-off`, { handler_id: handlerId }),

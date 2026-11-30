@@ -14,22 +14,24 @@ from langchain_openai import ChatOpenAI
 from langgraph.checkpoint.memory import InMemorySaver
 from pydantic import SecretStr
 
-from agent.tools import TOOLS, request
+from agent.tools import WORKER_TOOLS, request
 
 load_dotenv(override=True)
 
-OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
-DEFAULT_MODEL = "openai/gpt-6-luna"
+DEEPSEEK_BASE_URL = "https://api.deepseek.com"
+DEFAULT_MODEL = "deepseek-flash"
 
 
 def model() -> ChatOpenAI:
-    """Return the model named in MODEL_NAME, or GPT-6 Luna by default."""
+    """Return the model named in MODEL_NAME, or DeepSeek Flash by default."""
     name = os.getenv("MODEL_NAME")
     return ChatOpenAI(
         model=name or DEFAULT_MODEL,
-        base_url=OPENROUTER_BASE_URL,
-        api_key=SecretStr(os.environ["OPENROUTER_API_KEY"]),
+        base_url=DEEPSEEK_BASE_URL,
+        api_key=SecretStr(os.environ["DEEPSEEK_API_KEY"]),
         reasoning_effort=None if name else "low",
+        timeout=120,
+        max_retries=5,
     )
 
 
@@ -59,19 +61,18 @@ def steps(message: AnyMessage) -> list[tuple[str, str]]:
     return found
 
 
-def run(claim_id: str, thread_id: str, llm: BaseChatModel | None = None) -> str:
-    """Work one claim, recording each step with the backend, and return the reply."""
-    call_backend("POST", f"/api/claims/{claim_id}/start", {"thread_id": thread_id})
-    instructions = call_backend("GET", "/api/instructions")["text"]
+def work(claim_id: str, thread_id: str, llm: BaseChatModel | None) -> str:
+    """Work one started claim with a fresh agent, recording each step."""
+    instructions = call_backend("GET", "/api/instructions")["claim"]
     agent = create_agent(
         llm or model(),
-        tools=TOOLS,
+        tools=WORKER_TOOLS,
         system_prompt=instructions,
         checkpointer=InMemorySaver(),
     )
     states = agent.stream(
         {"messages": [{"role": "user", "content": f"Claim {claim_id}"}]},
-        config={"configurable": {"thread_id": thread_id}},
+        config={"configurable": {"thread_id": thread_id}, "recursion_limit": 100},
         stream_mode="values",
     )
     messages = next(states)["messages"]
@@ -85,6 +86,32 @@ def run(claim_id: str, thread_id: str, llm: BaseChatModel | None = None) -> str:
                 )
         messages = state["messages"]
     return messages[-1].text
+
+
+FAILED = {
+    "waiting": "back in the queue to be tried again",
+    "left_for_handler": "left for a handler",
+}
+
+
+def run(claim_id: str, thread_id: str, llm: BaseChatModel | None = None) -> str:
+    """Work one claim with a fresh worker and return its one-line report.
+
+    A failure never escapes: the backend takes the claim out of progress and the
+    report says where it went.
+    """
+    started = request("POST", f"/api/claims/{claim_id}/start", {"thread_id": thread_id})
+    if started.is_error:
+        return f"{claim_id} not started: {started.json()['detail']}"
+    try:
+        return work(claim_id, thread_id, llm)
+    except Exception as error:  # a bad claim must not stop the run
+        reason = f"{type(error).__name__}: {error}"
+        claim = call_backend(
+            "POST", f"/api/claims/{claim_id}/failure", {"reason": reason}
+        )
+        where = FAILED.get(claim["status"], "decided, so the decision stands")
+        return f"{claim_id} failed ({reason}); {where}"
 
 
 def work_queue() -> None:
