@@ -18,3 +18,7 @@ The claims pilot in `docs/PLAN.md` is built: all six phases are done.
 ## Last live run
 
 On September 27, 2026, `uv run -m agent` with `openai/gpt-6-luna` worked all 25 claims in 2 minutes 47 seconds: 17 approve, 5 decline and 3 refer. Three approvals were over $1,000 and waited for sign-off (CLM-1003, CLM-1008 and CLM-1011), and every other approval was paid its payout. These decisions have not yet been scored against the handlers' decisions in `data/evals/`.
+
+## Harness build in progress (`docs/PLAN_HARNESS.md`)
+
+- Phase 1 done: `list_sections` and `read_section` serve the numbered sections of the policy wording and the claims manual, and the backend records each read on the claim (`sections_read` in `get_claim`).

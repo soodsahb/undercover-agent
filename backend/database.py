@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 import sqlite3
 from contextlib import closing
 from pathlib import Path
@@ -35,7 +36,21 @@ CREATE TABLE claims (
     customer_id TEXT NOT NULL REFERENCES customers,
     record TEXT NOT NULL,
     status TEXT NOT NULL,
-    thread_id TEXT
+    thread_id TEXT,
+    attempts INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE sections (
+    document TEXT NOT NULL,
+    number INTEGER NOT NULL,
+    title TEXT NOT NULL,
+    text TEXT NOT NULL,
+    PRIMARY KEY (document, number)
+);
+CREATE TABLE reads (
+    claim_id TEXT NOT NULL REFERENCES claims,
+    document TEXT NOT NULL,
+    number INTEGER NOT NULL,
+    PRIMARY KEY (claim_id, document, number)
 );
 CREATE TABLE decisions (
     claim_id TEXT PRIMARY KEY REFERENCES claims,
@@ -90,6 +105,17 @@ def load(name: str) -> Any:
     return json.loads((DATA / name).read_text(encoding="utf-8"))
 
 
+def split_sections(markdown: str) -> list[tuple[int, str, str]]:
+    """Split a document on its numbered "## 3. Title" headings."""
+    parts = re.split(r"^## (\d+)\. (.+)$", markdown, flags=re.MULTILINE)
+    return [
+        (int(number), title, text.strip())
+        for number, title, text in zip(
+            parts[1::3], parts[2::3], parts[3::3], strict=True
+        )
+    ]
+
+
 def seed(path: Path) -> dict[str, int]:
     """Build a fresh database at path from data/ and count what it holds."""
     company = load("company.json")
@@ -98,6 +124,7 @@ def seed(path: Path) -> dict[str, int]:
     policies = load("policies.json")
     claims = load("claims.json")
     wording = (DATA / "policy_wording.md").read_text(encoding="utf-8")
+    manual = (DATA / "claims_manual.md").read_text(encoding="utf-8")
     path.unlink(missing_ok=True)
     with closing(sqlite3.connect(path)) as connection, connection:
         connection.executescript(SCHEMA)
@@ -121,8 +148,16 @@ def seed(path: Path) -> dict[str, int]:
             [(p["policy_id"], json.dumps(p)) for p in policies],
         )
         connection.executemany(
-            "INSERT INTO claims VALUES (?, ?, ?, 'waiting', NULL)",
+            "INSERT INTO claims VALUES (?, ?, ?, 'waiting', NULL, 0)",
             [(c["claim_id"], c["customer_id"], json.dumps(c)) for c in claims],
+        )
+        connection.executemany(
+            "INSERT INTO sections VALUES (?, ?, ?, ?)",
+            [
+                (document, number, title, text)
+                for document, markdown in (("wording", wording), ("manual", manual))
+                for number, title, text in split_sections(markdown)
+            ],
         )
     return {
         "claims": len(claims),

@@ -47,6 +47,22 @@ class ClaimSummary(BaseModel):
     payout: float | None
 
 
+class SectionHeading(BaseModel):
+    number: int
+    title: str
+
+
+class Section(SectionHeading):
+    document: str
+    text: str
+
+
+class SectionRead(BaseModel):
+    document: str
+    number: int
+    title: str
+
+
 class Claim(BaseModel):
     claim_id: str
     policy_id: str
@@ -65,6 +81,7 @@ class Claim(BaseModel):
     thread_id: str | None
     decision: Decision | None
     payment: Payment | None
+    sections_read: list[SectionRead]
 
 
 class Trip(BaseModel):

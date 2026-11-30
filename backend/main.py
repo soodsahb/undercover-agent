@@ -22,6 +22,9 @@ from backend.models import (
     PaymentRequest,
     Policy,
     PreviousClaim,
+    Section,
+    SectionHeading,
+    SectionRead,
     SignOffRequest,
     StartRequest,
     Step,
@@ -89,8 +92,19 @@ def to_summary(row: sqlite3.Row) -> ClaimSummary:
     )
 
 
-def to_claim(row: sqlite3.Row) -> Claim:
-    """Build a claim in full, with its decision and payment, from its row."""
+def sections_read(db: sqlite3.Connection, claim_id: str) -> list[SectionRead]:
+    """List the sections of the wording and the manual that a claim's agent read."""
+    rows = db.execute(
+        "SELECT reads.document, reads.number, sections.title FROM reads"
+        " JOIN sections USING (document, number)"
+        " WHERE claim_id = ? ORDER BY reads.rowid",
+        (claim_id,),
+    )
+    return [SectionRead(**dict(row)) for row in rows]
+
+
+def to_claim(db: sqlite3.Connection, row: sqlite3.Row) -> Claim:
+    """Build a claim in full, with its decision, payment and reads, from its row."""
     decision = None
     if row["decision"] is not None:
         decision = Decision(**{field: row[field] for field in Decision.model_fields})
@@ -105,6 +119,7 @@ def to_claim(row: sqlite3.Row) -> Claim:
             "thread_id": row["thread_id"],
             "decision": decision,
             "payment": payment,
+            "sections_read": sections_read(db, row["claim_id"]),
         }
     )
 
@@ -137,7 +152,7 @@ def list_claims(db: Database) -> list[ClaimSummary]:
 @app.get("/api/claims/{claim_id}", operation_id="get_claim")
 def get_claim(claim_id: str, db: Database) -> Claim:
     """Get one claim in full: the story, the items claimed and the documents."""
-    return to_claim(find_claim(db, claim_id))
+    return to_claim(db, find_claim(db, claim_id))
 
 
 @app.get("/api/policies/{policy_id}", operation_id="get_policy")
@@ -164,6 +179,36 @@ def get_claim_history(customer_id: str, db: Database) -> list[PreviousClaim]:
     ]
 
 
+@app.get("/api/documents/{document}/sections", operation_id="list_sections")
+def list_sections(document: str, db: Database) -> list[SectionHeading]:
+    """List the numbered sections of the policy wording or the claims manual."""
+    rows = db.execute(
+        "SELECT number, title FROM sections WHERE document = ? ORDER BY number",
+        (document,),
+    ).fetchall()
+    if not rows:
+        raise HTTPException(404, f"Document {document} not found")
+    return [SectionHeading(**dict(row)) for row in rows]
+
+
+@app.get(
+    "/api/claims/{claim_id}/documents/{document}/sections/{number}",
+    operation_id="read_section",
+)
+def read_section(claim_id: str, document: str, number: int, db: Database) -> Section:
+    """Read one section of the wording or the manual, and record it as read."""
+    find_claim(db, claim_id)
+    row = db.execute(
+        "SELECT * FROM sections WHERE document = ? AND number = ?", (document, number)
+    ).fetchone()
+    if row is None:
+        raise HTTPException(404, f"Section {number} of {document} not found")
+    db.execute(
+        "INSERT OR IGNORE INTO reads VALUES (?, ?, ?)", (claim_id, document, number)
+    )
+    return Section(**dict(row))
+
+
 @app.get("/api/instructions", operation_id="get_instructions")
 def get_instructions(db: Database) -> Instructions:
     """Get the agent's instructions, followed by the policy wording."""
@@ -187,7 +232,7 @@ def start_claim(claim_id: str, request: StartRequest, db: Database) -> Claim:
         "UPDATE claims SET status = 'in_progress', thread_id = ? WHERE claim_id = ?",
         (request.thread_id, claim_id),
     )
-    return to_claim(find_claim(db, claim_id))
+    return to_claim(db, find_claim(db, claim_id))
 
 
 @app.post("/api/claims/{claim_id}/steps", operation_id="record_step")
@@ -229,7 +274,7 @@ def record_decision(claim_id: str, request: DecisionRequest, db: Database) -> Cl
         "UPDATE claims SET status = ? WHERE claim_id = ?",
         ("waiting_for_sign_off" if held else "decided", claim_id),
     )
-    return to_claim(find_claim(db, claim_id))
+    return to_claim(db, find_claim(db, claim_id))
 
 
 @app.post("/api/claims/{claim_id}/payment", operation_id="pay_claim")
@@ -271,4 +316,4 @@ def sign_off_claim(claim_id: str, request: SignOffRequest, db: Database) -> Clai
         )
     pay(db, claim_id, claim["payout"], handler.name)
     db.execute("UPDATE claims SET status = 'decided' WHERE claim_id = ?", (claim_id,))
-    return to_claim(find_claim(db, claim_id))
+    return to_claim(db, find_claim(db, claim_id))
