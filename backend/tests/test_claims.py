@@ -1,3 +1,7 @@
+"""Tests for reading claims, policies, customer history and the instructions, and
+for the seed command. These check that the backend serves the right data.
+"""
+
 from fastapi.testclient import TestClient
 
 from backend import seed

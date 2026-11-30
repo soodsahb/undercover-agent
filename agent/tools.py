@@ -1,15 +1,31 @@
-"""The agent's tools, each named after the backend operation it calls."""
+"""The claim worker's tools, each named after the backend operation it calls.
+
+A "tool" is a Python function the AI model is allowed to ask for. The model
+never touches the database or the internet itself. It can only call these
+functions, and each one makes one request to the backend.
+
+The @tool decorator turns a function into something the model can see. The model
+reads three things: the function name, its docstring (what it does), and the
+argument names and types (what to pass in). That is why the docstrings below are
+written for the model as much as for you.
+
+Notice what is missing: there is no tool to sign off a payment and no tool to read
+the handlers' answer key. The worker simply cannot do those things.
+"""
 
 from typing import Any, Literal
 
 import httpx
 from langchain_core.tools import tool
 
+# The backend runs on this address when you start it with `npm run dev`.
 BACKEND_URL = "http://localhost:8000"
 
 
 def backend() -> httpx.Client:
     """Return a client for the UnderCover backend."""
+    # Tests replace this function with one that points at a test backend, so no
+    # test ever needs a running server.
     return httpx.Client(base_url=BACKEND_URL, timeout=30)
 
 
@@ -23,9 +39,15 @@ def request(
 
 def reply(response: httpx.Response) -> str:
     """Give the model the backend's answer, or its reason for refusing."""
+    # A refusal (for example "403: needs a handler's sign-off") is returned as
+    # text, not raised as an error. The model reads it and can react, such as
+    # stopping instead of trying to pay again.
     if response.is_success:
         return response.text
     return f"Refused with status {response.status_code}: {response.text}"
+
+
+# --- Tools that only read ----------------------------------------------------
 
 
 @tool
@@ -57,8 +79,13 @@ def read_section(
     claim_id: str, document: Literal["wording", "manual"], number: int
 ) -> str:
     """Read one numbered section of the wording or the manual, for this claim."""
+    # claim_id is passed so the backend can record which claim the section was
+    # read for. That record powers the "What the agent read" panel.
     path = f"/api/claims/{claim_id}/documents/{document}/sections/{number}"
     return reply(request("GET", path))
+
+
+# --- Tools that change a claim -----------------------------------------------
 
 
 @tool
@@ -82,9 +109,13 @@ def record_decision(
 @tool
 def pay_claim(claim_id: str, amount: float) -> str:
     """Pay an approved claim its payout, unless it needs a handler's sign-off."""
+    # The agent is allowed to try this for any approved claim. The backend is
+    # what refuses when the payout is over the limit.
     return reply(request("POST", f"/api/claims/{claim_id}/payment", {"amount": amount}))
 
 
+# The complete list the worker is given. A test checks this list is exactly these
+# seven names, so a tool cannot be added by accident.
 WORKER_TOOLS = [
     get_claim,
     get_policy,

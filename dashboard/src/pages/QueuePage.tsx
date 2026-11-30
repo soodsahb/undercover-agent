@@ -1,3 +1,6 @@
+// The home page (/): counts of claims by state, the agent's to-do list, and a
+// table with one row per claim. It refreshes every 2 seconds.
+
 import { Link } from "react-router";
 import { api, type Status } from "../api";
 import { DecisionChip, StatusChip } from "../components/Chips";
@@ -6,6 +9,7 @@ import { Message } from "../components/Message";
 import { date, label, money, statusLabels } from "../format";
 import { REFRESH_MS, useLoad } from "../useLoad";
 
+// The order of the state tiles across the top.
 const states: Status[] = [
   "waiting",
   "in_progress",
@@ -15,6 +19,8 @@ const states: Status[] = [
 ];
 
 export function QueuePage() {
+  // Fetch the queue now, and again every 2 seconds. `data` is empty until the
+  // first answer arrives, so we show a loading message until then.
   const { data: claims, error } = useLoad(api.listClaims, REFRESH_MS);
   if (!claims) return <Message error={error} />;
 

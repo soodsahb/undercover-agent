@@ -1,3 +1,7 @@
+"""Tests for looking up sections of the policy wording and the claims manual, and
+for recording which sections were read.
+"""
+
 from pathlib import Path
 
 from backend import database

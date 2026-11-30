@@ -1,3 +1,6 @@
+// The "Decision" box on a claim page: the decision, payout, the section relied on,
+// the reason, whether it was paid, and the sign-off form when a payment is held.
+
 import type { Claim } from "../api";
 import { money, time } from "../format";
 import { DecisionChip } from "./Chips";
@@ -41,6 +44,7 @@ export function DecisionPanel({
       {decision?.decision === "approve" &&
         !payment &&
         claim.status === "decided" && <p className="payment">Not paid yet</p>}
+      {/* A large payout is held. Show the sign-off form so a handler can release it. */}
       {decision && claim.status === "waiting_for_sign_off" && (
         <div className="sign-off">
           <p>

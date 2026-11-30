@@ -1,3 +1,15 @@
+/*
+ * All the dashboard's styling, in one file.
+ *
+ * The first block defines the brand colours and surfaces as variables (docs/BRAND.md).
+ * Light and dark mode switch by changing those variables, so the rest of the
+ * file only ever says var(--panel) or var(--ink) and works in both modes.
+ *
+ * After that the file runs roughly top to bottom through the page: header,
+ * panels, chips (the small coloured labels), tables, the claim page, the agent's
+ * steps, and the sign-off form.
+ */
+
 :root {
   --sea-green: #06d6a0;
   --marigold: #ffc145;

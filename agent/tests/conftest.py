@@ -1,3 +1,7 @@
+"""Test setup for the agent. It points the agent's web requests at the test backend
+so no test needs a running server or a real AI model.
+"""
+
 import pytest
 from fastapi.testclient import TestClient
 

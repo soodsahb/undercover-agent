@@ -1,3 +1,6 @@
+// Two boxes on a claim page: the customer's policy, and their earlier claims.
+// They load their own data, so each appears when its answer arrives.
+
 import { useCallback } from "react";
 import { api } from "../api";
 import { addOnName, date, label, money } from "../format";

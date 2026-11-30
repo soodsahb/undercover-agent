@@ -1,3 +1,7 @@
+// The agent's to-do list for the current run, shown on the queue page. The queue
+// agent writes this list and updates it as it works. If there has been no run yet,
+// nothing is drawn.
+
 import { Link } from "react-router";
 import { api } from "../api";
 import { REFRESH_MS, useLoad } from "../useLoad";

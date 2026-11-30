@@ -1,6 +1,14 @@
+// A React "hook" that loads data from the backend and keeps it fresh.
+//
+// Every page uses it. You give it a function that fetches something. It gives
+// back { data, error, reload }, and the page redraws whenever those change.
+// With REFRESH_MS the data is fetched again every 2 seconds, which is how the
+// queue, the to-do list and the agent's steps update while the agent works.
+
 import { useCallback, useEffect, useState } from "react";
 import { ApiError } from "./api";
 
+// How often live pages ask the backend for fresh data, in milliseconds.
 export const REFRESH_MS = 2000;
 
 export interface Loaded<T> {

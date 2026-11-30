@@ -1,3 +1,7 @@
+// The "Agent at work" list: one line for each thing the agent did on this claim
+// (a tool it called, the result it got, something it said, or a failure). It
+// refreshes every 2 seconds, so you can watch the agent work.
+
 import { useCallback } from "react";
 import { api, type Step } from "../api";
 import { time } from "../format";
@@ -35,6 +39,8 @@ export function StepList({ claimId }: Readonly<{ claimId: string }>) {
   );
 }
 
+// How one step looks. Tool results can be long, so they are folded and open
+// when you click them.
 function StepBody({ step }: Readonly<{ step: Step }>) {
   if (step.kind === "tool_call")
     return (

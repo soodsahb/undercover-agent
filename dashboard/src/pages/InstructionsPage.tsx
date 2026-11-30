@@ -1,3 +1,6 @@
+// The Instructions page (/instructions). It only displays the two instruction
+// texts that the agent follows. There is deliberately no way to edit them here.
+
 import { api } from "../api";
 import { Message } from "../components/Message";
 import { useLoad } from "../useLoad";

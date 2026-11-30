@@ -1,3 +1,8 @@
+"""Tests for the claim workflow: starting, recording steps, deciding, paying and
+signing off. The most important ones check the $1,000 rule: a large payout must
+be refused until a handler signs off.
+"""
+
 import sqlite3
 from contextlib import closing
 

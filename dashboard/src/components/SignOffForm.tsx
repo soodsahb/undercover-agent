@@ -1,3 +1,8 @@
+// The form a handler uses to release a large payment. They pick their name and
+// press Sign off. Only handlers who are allowed to approve large payouts are
+// listed. The backend checks the same rule again, so this is a convenience, not
+// the safeguard. There is no sign-in in the pilot, as the spec says.
+
 import { type SyntheticEvent, useState } from "react";
 import { api } from "../api";
 import { useLoad } from "../useLoad";
@@ -11,6 +16,8 @@ export function SignOffForm({
   const [error, setError] = useState<string>();
   const [sending, setSending] = useState(false);
 
+  // Send the sign-off. On success the page reloads the claim, which now shows
+  // "Paid". On failure the backend's explanation is shown under the form.
   function submit(event: SyntheticEvent<HTMLFormElement>) {
     event.preventDefault();
     setSending(true);

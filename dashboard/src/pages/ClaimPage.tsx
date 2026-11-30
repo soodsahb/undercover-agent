@@ -1,3 +1,7 @@
+// One claim in full (/claims/CLM-1001). The left column is the claim itself: the
+// customer's story, the items and the documents. The right column is the agent's
+// side: the decision, the steps it took, what it read, then the policy and history.
+
 import { useCallback } from "react";
 import { useParams } from "react-router";
 import { ApiError, api, type Claim } from "../api";
@@ -11,10 +15,12 @@ import { date, label, money } from "../format";
 import { REFRESH_MS, useLoad } from "../useLoad";
 
 export function ClaimPage() {
+  // Read the claim id out of the web address.
   const { claimId = "" } = useParams();
   const load = useCallback(() => api.getClaim(claimId), [claimId]);
   const { data: claim, error, reload } = useLoad(load, REFRESH_MS);
 
+  // No data yet: either it is still loading, or the claim does not exist (404).
   if (!claim) {
     if (error instanceof ApiError && error.status === 404)
       return <p className="message">Claim not found</p>;

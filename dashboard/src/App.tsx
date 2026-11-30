@@ -1,3 +1,9 @@
+// The frame around every page: the header with the two links, and the area below
+// it where the current page is drawn. Which page is drawn depends on the web
+// address, as listed in <Routes>.
+//
+// The pages themselves are in the pages/ folder.
+
 import { Link, NavLink, Route, Routes } from "react-router";
 import { ClaimPage } from "./pages/ClaimPage";
 import { InstructionsPage } from "./pages/InstructionsPage";
@@ -18,6 +24,7 @@ export function App() {
         </nav>
       </header>
       <main className="page">
+        {/* One Route per page. :claimId is a placeholder, so /claims/CLM-1001 draws ClaimPage with claimId = CLM-1001. */}
         <Routes>
           <Route path="/" element={<QueuePage />} />
           <Route path="/claims/:claimId" element={<ClaimPage />} />

@@ -1,3 +1,8 @@
+"""Tests for the claim worker. A scripted fake model (StubModel) plays the part of
+the AI: it makes the tool calls we tell it to, so we can check what the worker
+does without ever calling a real model. Also tests failure handling.
+"""
+
 import uuid
 from typing import cast
 

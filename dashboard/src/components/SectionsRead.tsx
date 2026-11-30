@@ -1,3 +1,6 @@
+// The "What the agent read" box: which sections of the policy wording and the
+// claims manual the agent looked up for this claim. The backend records these.
+
 import type { SectionRead } from "../api";
 import { label } from "../format";
 

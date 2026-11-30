@@ -1,3 +1,8 @@
+"""Tests for runs, the to-do list and failure recovery: a failed claim goes back to
+waiting, a claim that fails twice is left for a handler, and nothing is decided
+or paid twice.
+"""
+
 APPROVE = {
     "decision": "approve",
     "payout": 420.0,

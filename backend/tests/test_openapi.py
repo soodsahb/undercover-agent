@@ -1,3 +1,8 @@
+"""One test that enforces the project's API rules on every operation: each has an
+operation_id, a one-line description and no optional inputs.
+"""
+
+
 def test_every_operation_follows_the_api_rules(client):
     schema = client.get("/openapi.json").json()
     models = schema["components"]["schemas"]

@@ -1,3 +1,8 @@
+"""Tests for the queue agent. Fake models play both the manager and the workers,
+so we can check the to-do list, the cap, retries, claims left for a handler, and
+the check for missed claims.
+"""
+
 import sqlite3
 from contextlib import closing
 

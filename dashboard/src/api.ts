@@ -1,3 +1,11 @@
+// How the dashboard talks to the backend.
+//
+// The interfaces and types at the top describe the JSON the backend sends. They
+// match the models in backend/models.py. If you change one, change the other.
+//
+// The `api` object at the bottom has one function per thing the dashboard asks
+// for. Pages call those functions and never use fetch() directly.
+
 export type Status =
   | "waiting"
   | "in_progress"
@@ -137,6 +145,8 @@ export interface Step {
   created_at: string;
 }
 
+// An error that remembers the HTTP status (404, 409 ...). Pages use it to tell
+// "claim not found" apart from "the server is down".
 export class ApiError extends Error {
   constructor(
     readonly status: number,
@@ -146,6 +156,8 @@ export class ApiError extends Error {
   }
 }
 
+// Send one request and return the JSON. If the backend answers with an error,
+// throw an ApiError carrying the backend's explanation (the `detail` text).
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(path, init);
   if (!response.ok) {
@@ -157,6 +169,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return (await response.json()) as T;
 }
 
+// The same as request, for a POST that sends a JSON body.
 function post<T>(path: string, body: object): Promise<T> {
   return request<T>(path, {
     method: "POST",
@@ -168,6 +181,8 @@ function post<T>(path: string, body: object): Promise<T> {
 const claimPath = (claimId: string) =>
   `/api/claims/${encodeURIComponent(claimId)}`;
 
+// One function per backend operation the dashboard uses. The agent has more
+// operations than this, but the dashboard only reads, and signs off.
 export const api = {
   listClaims: () => request<ClaimSummary[]>("/api/claims"),
   getClaim: (claimId: string) => request<Claim>(claimPath(claimId)),
@@ -179,6 +194,8 @@ export const api = {
     request<PreviousClaim[]>(
       `/api/customers/${encodeURIComponent(customerId)}/claims`,
     ),
+  // There may be no run yet, which the backend reports as 404. For the to-do
+  // list that is not an error, it just means "nothing to show", so we return null.
   getCurrentRun: async () => {
     try {
       return await request<Run>("/api/runs/current");
