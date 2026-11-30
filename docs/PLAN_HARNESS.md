@@ -93,16 +93,16 @@ Seed the sections of both documents, add `list_sections` and `read_section`, rec
 
 Add the `runs` and `todos` tables, `start_run`, `write_todos`, `get_current_run` and `finish_run`, add `attempts`, `fail_claim` and the `left_for_handler` state, and make `start_run` recover claims left in progress.
 
-- [ ] pytest: `start_run` with cap 5 on a fresh database returns a run with cap 5 and 25 claims waiting at the start
-- [ ] pytest: `write_todos` replaces the list, `get_current_run` returns the items in order with their statuses, and a status other than the four is rejected with 422
-- [ ] pytest: `finish_run` returns 409 naming the missed claims when fewer than `min(cap, waiting at start)` claims have been worked, and 200 with the summary once they have
-- [ ] pytest: `finish_run` returns 409 while a claim is still in progress
-- [ ] pytest: `fail_claim` on an in-progress claim with no decision puts it back to `waiting` with `attempts` 1, and a second failure after another start makes it `left_for_handler`
-- [ ] pytest: `fail_claim` after a decision leaves the decision as it is. An unpaid approval within the limit becomes `left_for_handler`, and a claim waiting for sign-off stays waiting for sign-off
-- [ ] pytest: a failed claim that is started and decided again can't be decided twice (409) or paid twice (409)
-- [ ] pytest: `start_run` recovers a claim left in progress with no decision, the same way as a failure
-- [ ] `grep -rn "in_progress" backend --include=*.py` shows no path that leaves a failed claim in progress
-- [ ] `npm run check` passes
+- [x] pytest: `start_run` with cap 5 on a fresh database returns a run with cap 5 and 25 claims waiting at the start
+- [x] pytest: `write_todos` replaces the list, `get_current_run` returns the items in order with their statuses, and a status other than the four is rejected with 422
+- [x] pytest: `finish_run` returns 409 naming the missed claims when fewer than `min(cap, waiting at start)` claims have been worked, and 200 with the summary once they have
+- [x] pytest: `finish_run` returns 409 while a claim is still in progress
+- [x] pytest: `fail_claim` on an in-progress claim with no decision puts it back to `waiting` with `attempts` 1, and a second failure after another start makes it `left_for_handler`
+- [x] pytest: `fail_claim` after a decision leaves the decision as it is. An unpaid approval within the limit becomes `left_for_handler`, and a claim waiting for sign-off stays waiting for sign-off
+- [x] pytest: a failed claim that is started and decided again can't be decided twice (409) or paid twice (409)
+- [x] pytest: `start_run` recovers a claim left in progress with no decision, the same way as a failure
+- [x] `grep -rn "in_progress" backend --include=*.py` shows no path that leaves a failed claim in progress
+- [x] `npm run check` passes
 
 ## Phase 3: The claim worker
 

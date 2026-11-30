@@ -22,3 +22,4 @@ On September 27, 2026, `uv run -m agent` with `openai/gpt-6-luna` worked all 25 
 ## Harness build in progress (`docs/PLAN_HARNESS.md`)
 
 - Phase 1 done: `list_sections` and `read_section` serve the numbered sections of the policy wording and the claims manual, and the backend records each read on the claim (`sections_read` in `get_claim`).
+- Phase 2 done: runs and to-do lists (`start_run`, `write_todos`, `get_current_run`, `finish_run`), and `fail_claim`. A claim that fails before a decision goes back to waiting, a second failure leaves it for a handler (`left_for_handler`), and `start_run` recovers claims left in progress. `finish_run` refuses until every claim within the cap has been worked.
