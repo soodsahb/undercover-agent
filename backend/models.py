@@ -29,6 +29,8 @@ Status = Literal[
 ]
 # The state of one item on the queue agent's to-do list.
 TodoStatus = Literal["todo", "in_progress", "done", "left_for_handler"]
+# The two documents the agent looks things up in.
+DocumentName = Literal["wording", "manual"]
 # What the agent decides about a claim.
 DecisionKind = Literal["approve", "decline", "refer"]
 # The kinds of line shown in the "Agent at work" list on a claim page.
@@ -100,14 +102,14 @@ class SectionHeading(BaseModel):
 class Section(SectionHeading):
     """One full section of the policy wording or the claims manual."""
 
-    document: str
+    document: DocumentName
     text: str
 
 
 class SectionRead(BaseModel):
     """A record that the agent read a section while working a claim."""
 
-    document: str
+    document: DocumentName
     number: int
     title: str
 

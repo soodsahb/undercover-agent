@@ -60,25 +60,28 @@ Read in this order. Each file builds on the one before.
 
 1. `backend/models.py` (15 minutes). The shapes of the data: a claim, a decision, a payment, a run, a to-do item. Read the comments and notice which classes end in `Request`. Those are what a caller sends.
 2. `backend/database.py` (15 minutes). The tables the data is stored in, and the `seed` function that fills them from `data/`. Read the comment above `SCHEMA` first. Notice that `data/evals/` is never read.
-3. `backend/main.py` (35 to 45 minutes). The endpoints. The file has four labeled sections. Read it as a story:
-   - Setup and helpers.
-   - Read endpoints (`list_claims`, `get_claim`, `list_sections`, `read_section` ...).
-   - Workflow endpoints. This is the key section: `start_claim`, `record_decision`, `pay_claim`, `sign_off_claim` and `fail_claim`. Read `pay_claim` slowly. It is the $1,000 rule in code.
-   - Run endpoints: `start_run`, `write_todos`, `finish_run`. Read `finish_run` for the "did you miss a claim?" check.
+3. The endpoints, in `backend/`, one module for each part of the API (35 to 45 minutes). `main.py` is only the app, and it includes the four routers:
+   - `claims.py`: the key module. Reading a claim, then `start_claim`, `record_decision`, `pay_claim`, `sign_off_claim` and `fail_claim`. Read `pay_claim` slowly. It is the $1,000 rule in code. Read `fail` for what happens to a claim that goes wrong.
+   - `documents.py`: the sections of the wording and the manual, and the instructions.
+   - `runs.py`: `start_run`, `write_todos` and `finish_run`. Read `finish_run` for the "did you miss a claim?" check.
+   - `reference.py`: policies, customer history and handlers.
+   - `dependencies.py`: the database connection each request is given.
 4. `backend/seed.py` (2 minutes). The tiny command behind `uv run -m backend.seed`.
 
-Try this while reading `main.py`: start the project with `npm run dev`, then open http://localhost:8000/docs in your browser. FastAPI draws a page listing every endpoint from this file. You can press "Try it out" to call an endpoint and see the real answer.
+Try this while reading the endpoints: start the project with `npm run dev`, then open http://localhost:8000/docs in your browser. FastAPI draws a page listing every endpoint from these modules. You can press "Try it out" to call an endpoint and see the real answer.
 
 ## Step 3: The agent (45 to 60 minutes)
 
-1. `agent/tools.py` (10 minutes). The seven tools the worker has. Notice how small each one is: one request to the backend. Notice what is missing (no sign-off, no evals).
-2. `agent/main.py` (20 to 25 minutes). The claim worker. Read the top docstring, then go through the file in the order it lists:
+1. `agent/api.py` (5 minutes). The only module that talks to the backend: the address in one place and one function for each backend operation.
+2. `agent/tools.py` (10 minutes). Every tool the two agents have, in one file. Notice how small each one is: one call to `api`. Notice what is missing (no sign-off, no evals), and that the worker's tools act on its own claim, which they get from the run context.
+3. `agent/harness.py` (20 to 25 minutes). The harness: everything about running an agent that is not about claims.
    - `model()` picks DeepSeek.
-   - `call_backend()` and `steps()` are plumbing.
-   - `work()` is the agent loop for one claim.
-   - `run()` wraps `work()` in a safety net, so one failure never stops a run.
-3. `agent/queue_agent.py` (15 to 20 minutes). The manager. Read `queue_tools` to see its four tools, then `work_queue` to see how a run starts, runs and prints. Notice that the manager only ever sees each worker's one-line report.
+   - `build_agent()` and `messages()` build an agent and stream what it does.
+   - `steps()` turns a message into a line in the dashboard's step list.
+   - `work()` is the loop for one claim. `run()` wraps it in a safety net, so one failure never stops a run.
+   - `work_queue()` starts a run and runs the queue agent, which only ever sees each worker's one-line report.
 4. `agent/__main__.py` (5 minutes). What actually runs when you type `uv run -m agent`.
+5. `backend/instructions_claim.md` and `backend/instructions_queue.md` (5 minutes). What each agent is asked to achieve. They state a goal and the rules, not a script.
 
 ## Step 4: The dashboard (60 to 75 minutes)
 
@@ -129,10 +132,10 @@ No test ever calls a real model, so running them costs nothing.
 
 After the backend and agent steps, you should be able to answer these without looking:
 
-1. What stops an agent paying a claim over $1,000? (`pay_claim` in `backend/main.py`.)
-2. What happens to a claim whose worker crashes? (`run()` in `agent/main.py`, then `fail()` in `backend/main.py`.)
+1. What stops an agent paying a claim over $1,000? (`pay_claim` in `backend/claims.py`.)
+2. What happens to a claim whose worker crashes? (`run()` in `agent/harness.py`, then `fail()` in `backend/claims.py`.)
 3. Why does the queue agent not slow down as a run gets longer? (Each claim gets a fresh worker; the manager sees only a one-line report.)
 4. Where does the "What the agent read" list come from? (`read_section` records it in the backend.)
 5. How does the dashboard update while the agent works? (`useLoad` asks again every 2 seconds.)
 
-If you get stuck on any file, ask me to explain a specific function or walk through a request from the dashboard to the database. The most useful single journey to trace is a claim being decided: `agent/tools.py` `record_decision` to `backend/main.py` `record_decision` to the `decisions` table, then back out to `ClaimPage.tsx`.
+If you get stuck on any file, ask me to explain a specific function or walk through a request from the dashboard to the database. The most useful single journey to trace is a claim being decided: `agent/tools.py` `record_decision` to `backend/claims.py` `record_decision` to the `decisions` table, then back out to `ClaimPage.tsx`.

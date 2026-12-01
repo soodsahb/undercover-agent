@@ -16,8 +16,8 @@ def test_the_manual_and_the_wording_are_split_into_sections(client):
     assert wording[2]["title"] == "Trip Delay"
 
 
-def test_an_unknown_document_is_not_found(client):
-    assert client.get("/api/documents/menu/sections").status_code == 404
+def test_an_unknown_document_is_refused(client):
+    assert client.get("/api/documents/menu/sections").status_code == 422
 
 
 def test_reading_a_section_returns_its_text(client):
@@ -34,7 +34,7 @@ def test_unknown_reads_are_not_found(client):
         == 404
     )
     assert (
-        client.get("/api/claims/CLM-1001/documents/menu/sections/1").status_code == 404
+        client.get("/api/claims/CLM-1001/documents/menu/sections/1").status_code == 422
     )
     assert (
         client.get("/api/claims/CLM-9999/documents/manual/sections/1").status_code
