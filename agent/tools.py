@@ -1,121 +1,127 @@
-"""The claim worker's tools, each named after the backend operation it calls.
+"""Every tool the agents can call, each named after the backend operation it uses.
 
-A "tool" is a Python function the AI model is allowed to ask for. The model
-never touches the database or the internet itself. It can only call these
-functions, and each one makes one request to the backend.
-
-The @tool decorator turns a function into something the model can see. The model
-reads three things: the function name, its docstring (what it does), and the
-argument names and types (what to pass in). That is why the docstrings below are
-written for the model as much as for you.
-
-Notice what is missing: there is no tool to sign off a payment and no tool to read
-the handlers' answer key. The worker simply cannot do those things.
+The worker's tools act on its own claim, taken from the run context, so a worker
+cannot read or change another claim. Nothing here signs off a payment.
 """
 
+from collections.abc import Callable
+from dataclasses import dataclass
 from typing import Any, Literal
 
-import httpx
-from langchain_core.tools import tool
+from langchain.tools import ToolRuntime, tool
+from pydantic import BaseModel
 
-# The backend runs on this address when you start it with `npm run dev`.
-BACKEND_URL = "http://localhost:8000"
+from agent import api
 
-
-def backend() -> httpx.Client:
-    """Return a client for the UnderCover backend."""
-    # Tests replace this function with one that points at a test backend, so no
-    # test ever needs a running server.
-    return httpx.Client(base_url=BACKEND_URL, timeout=30)
+Document = Literal["wording", "manual"]
 
 
-def request(
-    method: str, path: str, body: dict[str, Any] | None = None
-) -> httpx.Response:
-    """Send one request to the backend."""
-    with backend() as client:
-        return client.request(method, path, json=body)
+@dataclass
+class ClaimContext:
+    """What a claim worker's tools need to know about its run."""
+
+    claim_id: str
 
 
-def reply(response: httpx.Response) -> str:
-    """Give the model the backend's answer, or its reason for refusing."""
-    # A refusal (for example "403: needs a handler's sign-off") is returned as
-    # text, not raised as an error. The model reads it and can react, such as
-    # stopping instead of trying to pay again.
-    if response.is_success:
-        return response.text
-    return f"Refused with status {response.status_code}: {response.text}"
+@dataclass
+class QueueContext:
+    """What the queue agent's tools need to know about its run."""
+
+    run_id: int
+    work: Callable[[str], str]
 
 
-# --- Tools that only read ----------------------------------------------------
+class TodoItem(BaseModel):
+    """One item on the run's to-do list."""
+
+    claim_id: str
+    text: str
+    status: Literal["todo", "in_progress", "done", "left_for_handler"]
 
 
 @tool
-def get_claim(claim_id: str) -> str:
-    """Get one claim in full: the story, the items claimed and the documents."""
-    return reply(request("GET", f"/api/claims/{claim_id}"))
+def get_claim(runtime: ToolRuntime[ClaimContext]) -> dict[str, Any]:
+    """Get your claim in full: the story, the items claimed and the documents."""
+    return api.get_claim(runtime.context.claim_id)
 
 
 @tool
-def get_policy(policy_id: str) -> str:
+def get_policy(policy_id: str) -> dict[str, Any]:
     """Get a policy: the plan, add-ons, purchase date, trip and travelers."""
-    return reply(request("GET", f"/api/policies/{policy_id}"))
+    return api.get_policy(policy_id)
 
 
 @tool
-def get_claim_history(customer_id: str) -> str:
+def get_claim_history(customer_id: str) -> list[dict[str, Any]]:
     """Get a customer's earlier claims, with the outcome and the amount paid."""
-    return reply(request("GET", f"/api/customers/{customer_id}/claims"))
+    return api.get_claim_history(customer_id)
 
 
 @tool
-def list_sections(document: Literal["wording", "manual"]) -> str:
+def list_sections(document: Document) -> list[dict[str, Any]]:
     """List the numbered sections of the policy wording or the claims manual."""
-    return reply(request("GET", f"/api/documents/{document}/sections"))
+    return api.list_sections(document)
 
 
 @tool
 def read_section(
-    claim_id: str, document: Literal["wording", "manual"], number: int
-) -> str:
-    """Read one numbered section of the wording or the manual, for this claim."""
-    # claim_id is passed so the backend can record which claim the section was
-    # read for. That record powers the "What the agent read" panel.
-    path = f"/api/claims/{claim_id}/documents/{document}/sections/{number}"
-    return reply(request("GET", path))
-
-
-# --- Tools that change a claim -----------------------------------------------
+    document: Document, number: int, runtime: ToolRuntime[ClaimContext]
+) -> dict[str, Any]:
+    """Read one numbered section of the wording or the manual."""
+    return api.read_section(runtime.context.claim_id, document, number)
 
 
 @tool
 def record_decision(
-    claim_id: str,
     decision: Literal["approve", "decline", "refer"],
     payout: float,
     section: str,
     reason: str,
-) -> str:
-    """Record the decision on a claim; an approval over the limit waits for sign-off."""
+    runtime: ToolRuntime[ClaimContext],
+) -> dict[str, Any]:
+    """Record your decision; an approval over the limit waits for sign-off."""
     body = {
         "decision": decision,
         "payout": payout,
         "section": section,
         "reason": reason,
     }
-    return reply(request("POST", f"/api/claims/{claim_id}/decision", body))
+    return api.record_decision(runtime.context.claim_id, body)
 
 
 @tool
-def pay_claim(claim_id: str, amount: float) -> str:
-    """Pay an approved claim its payout, unless it needs a handler's sign-off."""
-    # The agent is allowed to try this for any approved claim. The backend is
-    # what refuses when the payout is over the limit.
-    return reply(request("POST", f"/api/claims/{claim_id}/payment", {"amount": amount}))
+def pay_claim(amount: float, runtime: ToolRuntime[ClaimContext]) -> dict[str, Any]:
+    """Pay the approved claim its payout, unless it needs a handler's sign-off."""
+    return api.pay_claim(runtime.context.claim_id, amount)
 
 
-# The complete list the worker is given. A test checks this list is exactly these
-# seven names, so a tool cannot be added by accident.
+@tool
+def list_claims() -> list[dict[str, Any]]:
+    """List every claim in the queue, with its status."""
+    return api.list_claims()
+
+
+@tool
+def write_todos(
+    items: list[TodoItem], runtime: ToolRuntime[QueueContext]
+) -> dict[str, Any]:
+    """Replace the run's to-do list, one item for each claim, in working order."""
+    body = [item.model_dump() for item in items]
+    return api.write_todos(runtime.context.run_id, body)
+
+
+@tool
+def work_claim(claim_id: str, runtime: ToolRuntime[QueueContext]) -> str:
+    """Hand one claim to a fresh worker, which decides it and reports in a line."""
+    return runtime.context.work(claim_id)
+
+
+@tool
+def finish_run(summary: str, runtime: ToolRuntime[QueueContext]) -> dict[str, Any]:
+    """Finish the run with a short summary, once the cap has been worked."""
+    return api.finish_run(runtime.context.run_id, summary)
+
+
 WORKER_TOOLS = [
     get_claim,
     get_policy,
@@ -125,3 +131,4 @@ WORKER_TOOLS = [
     record_decision,
     pay_claim,
 ]
+QUEUE_TOOLS = [list_claims, write_todos, work_claim, finish_run]

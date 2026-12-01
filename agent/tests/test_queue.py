@@ -10,8 +10,9 @@ import pytest
 from langchain_core.messages import AIMessage, ToolMessage
 
 from agent import __main__ as cli
-from agent import queue_agent
+from agent import harness
 from agent.tests.test_agent import Failing, StubModel, call, script
+from agent.tools import QUEUE_TOOLS
 
 CLAIMS = {
     "CLM-1001": ("POL-2001", "CUS-3001"),
@@ -71,7 +72,7 @@ def tool_texts(stub, name=None):
 
 
 def test_the_queue_agent_has_only_its_four_tools():
-    names = [t.name for t in queue_agent.queue_tools(1, lambda: None)]
+    names = [t.name for t in QUEUE_TOOLS]
     assert names == ["list_claims", "write_todos", "work_claim", "finish_run"]
 
 
@@ -99,7 +100,7 @@ def test_the_to_do_list_follows_the_order_the_agent_chooses(
         seen.append([t["status"] for t in current])
         return stubs.pop(0)
 
-    queue_agent.work_queue(None, queue_stub(*replies), next_worker)
+    harness.work_queue(None, queue_stub(*replies), next_worker)
 
     assert seen[0] == ["in_progress", "todo", "todo"]
     assert seen[2] == ["done", "done", "in_progress"]
@@ -121,7 +122,7 @@ def test_a_cap_leaves_the_rest_waiting(client, leave_waiting):
         call("finish_run", summary="Two done."),
     ]
     stubs = workers(worker("CLM-1001"), worker("CLM-1002"))
-    queue_agent.work_queue(2, queue_stub(*replies), stubs)
+    harness.work_queue(2, queue_stub(*replies), stubs)
     assert statuses(client)["CLM-1003"] == "waiting"
     assert client.get("/api/runs/current").json()["cap"] == 2
 
@@ -139,7 +140,7 @@ def test_a_failed_claim_does_not_stop_the_run_and_is_tried_again(
     stubs = workers(
         Failing(messages=iter([])), worker("CLM-1002"), worker("CLM-1001", "decline")
     )
-    queue_agent.work_queue(None, queue_stub(*replies), stubs)
+    harness.work_queue(None, queue_stub(*replies), stubs)
     claims = {c["claim_id"]: c for c in client.get("/api/claims").json()}
     assert claims["CLM-1001"]["status"] == "decided"
     assert claims["CLM-1002"]["status"] == "decided"
@@ -158,7 +159,7 @@ def test_a_claim_that_fails_twice_is_left_for_a_handler(client, leave_waiting):
         call("finish_run", summary="One left for a handler."),
     ]
     stubs = workers(Failing(messages=iter([])), Failing(messages=iter([])))
-    queue_agent.work_queue(None, queue_stub(*replies), stubs)
+    harness.work_queue(None, queue_stub(*replies), stubs)
     assert statuses(client)["CLM-1001"] == "left_for_handler"
     run = client.get("/api/runs/current").json()
     assert run["todos"][0]["status"] == "left_for_handler"
@@ -174,7 +175,7 @@ def test_finishing_early_is_refused_until_every_claim_is_worked(client, leave_wa
         call("finish_run", summary="Now done."),
     ]
     queue = queue_stub(*replies)
-    queue_agent.work_queue(None, queue, workers(worker("CLM-1001"), worker("CLM-1002")))
+    harness.work_queue(None, queue, workers(worker("CLM-1001"), worker("CLM-1002")))
     refusals = [t for t in tool_texts(queue, "finish_run") if "must be worked" in t]
     assert refusals
     assert "CLM-1002" in refusals[0]
@@ -189,7 +190,7 @@ def test_the_queue_agent_sees_only_each_workers_report(client, leave_waiting):
         call("finish_run", summary="Done."),
     ]
     queue = queue_stub(*replies)
-    queue_agent.work_queue(None, queue, workers(worker("CLM-1001"), worker("CLM-1002")))
+    harness.work_queue(None, queue, workers(worker("CLM-1001"), worker("CLM-1002")))
     assert queue.prompts[-1] != []
     assert tool_texts(queue, "work_claim")[-2:] == ["Decision: refer."] * 2
     for claim_id in ("CLM-1001", "CLM-1002"):
@@ -205,9 +206,9 @@ def test_no_claim_is_decided_or_paid_twice(client, leave_waiting):
         call("finish_run", summary="Done."),
     ]
     queue = queue_stub(*replies)
-    pay = call("pay_claim", claim_id="CLM-1001", amount=420.0)
+    pay = call("pay_claim", amount=420.0)
     stubs = workers(worker("CLM-1001", "approve", 420.0, pay), worker("CLM-1001"))
-    queue_agent.work_queue(None, queue, stubs)
+    harness.work_queue(None, queue, stubs)
     claim = client.get("/api/claims/CLM-1001").json()
     assert claim["decision"]["decision"] == "approve"
     assert claim["payment"]["amount"] == 420.0
@@ -216,22 +217,15 @@ def test_no_claim_is_decided_or_paid_twice(client, leave_waiting):
 
 def test_nothing_waiting(client, leave_waiting, capsys):
     leave_waiting("CLM-0000")
-    queue_agent.work_queue(5, queue_stub(), workers())
+    harness.work_queue(5, queue_stub(), workers())
     assert capsys.readouterr().out == "Worked 0 claims: none waiting\n"
     assert client.get("/api/runs/current").json()["finished_at"]
 
 
 def test_a_run_that_stops_without_finishing_says_so(client, leave_waiting, capsys):
     leave_waiting("CLM-1001")
-    queue_agent.work_queue(None, queue_stub(), workers())
+    harness.work_queue(None, queue_stub(), workers())
     assert "The run ended without finishing." in capsys.readouterr().out
-
-
-def test_work_claim_runs_a_worker_with_the_model_it_is_given(client, leave_waiting):
-    leave_waiting("CLM-1001")
-    stub = worker("CLM-1001")
-    tools = {t.name: t for t in queue_agent.queue_tools(1, lambda: stub)}
-    assert tools["work_claim"].invoke({"claim_id": "CLM-1001"}) == "Decision: refer."
 
 
 def test_the_command_line(monkeypatch, capsys):
